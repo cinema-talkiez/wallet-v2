@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Success - ReferWallet</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+    body{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+    .container{background:white;max-width:500px;width:100%;border-radius:20px;box-shadow:0 20px 50px rgba(0,0,0,0.25);overflow:hidden;text-align:center}
+    .success-header{background:linear-gradient(135deg,#4facfe 0%,#00f2fe 100%);color:white;padding:50px 30px}
+    .success-header h1{font-size:36px;margin-bottom:15px}
+    .content{padding:40px 30px}
+    .credit-box{background:#f0f8ff;border:2px dashed #4facfe;border-radius:16px;padding:30px;margin:20px 0;font-size:32px;font-weight:bold;color:#2d8cff}
+    .message{font-size:22px;color:#333;margin:25px 0;line-height:1.6}
+    .btn-home,.btn-claim{display:inline-block;padding:16px 40px;margin:10px;border-radius:12px;font-size:18px;font-weight:bold;transition:all .3s;border:none;cursor:pointer}
+    .btn-home{background:linear-gradient(135deg,#667eea,#764ba2);color:white;text-decoration:none}
+    .btn-claim{background:#10b981;color:white}
+    .btn-claim:disabled{opacity:0.6;cursor:not-allowed}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="success-header">
+      <h1>Success</h1>
+      <p>Congratulations!</p>
+    </div>
+    <div class="content">
+      <div class="credit-box" id="credit-box">+Rs.10</div>
+      <div class="message">Click below to claim your welcome bonus</div>
+      
+      <button class="btn-claim" id="claim-btn">Claim Rs.10 Bonus</button>
+      
+      <a href="/dashboard.html" class="btn-home">Go to Dashboard</a>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/jwt-decode@3.1.2/build/jwt-decode.min.js"></script>
+  
+  <script>
+    // PREVENT BACK BUTTON
+    history.pushState(null, null, location.href);
+    window.onpopstate = function () {
+      history.go(1);
+    };
+
+    // GET TOKEN
+    const token = localStorage.getItem('token');
+    if (!token) {
+      alert('Please login first');
+      window.location.href = '/index.html';
+    }
+
+    // DECODE USER ID
+    let userId;
+    try {
+      userId = jwt_decode(token).id;
+    } catch (e) {
+      localStorage.removeItem('token');
+      alert('Session expired');
+      window.location.href = '/index.html';
+    }
+
+    // CLAIM BUTTON LOGIC
+    const btn = document.getElementById('claim-btn');
+    const box = document.getElementById('credit-box');
+
+    btn.addEventListener('click', async function () {
+      btn.disabled = true;
+      btn.textContent = 'Adding...';
+
+      try {
+        const res = await fetch('/.netlify/functions/auto-credit', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify({ userId: userId, amount: 10 })
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+          box.textContent = '+Rs.10 Added!';
+          btn.textContent = 'Claimed';
+          btn.style.background = '#059669';
+        } else {
+          btn.textContent = 'Failed';
+          btn.disabled = false;
+        }
+      } catch (err) {
+        btn.textContent = 'No Internet';
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

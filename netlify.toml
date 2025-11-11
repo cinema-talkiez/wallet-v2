@@ -1,0 +1,14 @@
+[build]
+  publish = "public"
+  command = ""
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# THIS IS THE ONLY LINE THAT WORKS IN 2025
+[[redirects]]
+  from = "/*"
+  to = "/.netlify/functions/:splat"
+  status = 200
+  conditions = { Path = ["/.netlify/functions/*"] }
